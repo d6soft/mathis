@@ -1,0 +1,98 @@
+[package]
+name = "mathis"
+version = "0.1.0"
+edition = "2021"
+description = "Client mail de bureau D6SOFT"
+license = "GPL-3.0-or-later"
+
+# Android : la bibliothèque porte l'application mobile ; sur le
+# bureau, src/lib.rs est vide et seul le binaire compte.
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+argon2 = "0.5"
+html-escape = "0.2"
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "process", "fs", "sync", "net", "io-util"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "rustls-tls-native-roots"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4"] }
+sha2 = "0.10"
+dirs = "5"
+rpassword = "7"
+# Transport mail natif (lot 2) : IMAP avec IDLE, TLS rustls, analyse MIME.
+async-imap = { version = "0.10", default-features = false, features = ["runtime-tokio"] }
+socket2 = { version = "0.6", features = ["all"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+webpki-roots = "0.26"
+mail-parser = "0.11"
+mail-auth = "0.7"
+# Images des messages, décodées à la demande (jamais les traceurs).
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+# Aperçu des pièces jointes PDF : rendu en Rust pur, sans poppler ni
+# pdfium à livrer à côté ; les 14 polices standard sont embarquées.
+hayro = { version = "0.7", features = ["embed-fonts"] }
+# Aperçu des archives .zip, en mémoire et plafonné (déjà tiré par mail-auth).
+zip = "6"
+psl = "2"
+futures = "0.3"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "ring", "webpki-roots", "pool"] }
+# Meme version EXACTE que Titan : egui annonce des ruptures d API a chaque
+# mineure, et le theme (src/ui/apparence.rs) est copie de Titan.
+eframe = { version = "=0.36.2", default-features = false, features = ["default_fonts", "wayland", "x11", "android-native-activity"] }
+egui = "=0.36.2"
+
+# Rendu : OpenGL partout, sauf iOS où glutin n'a pas de backend (ni EGL ni
+# EAGL) : Metal par wgpu.
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+eframe = { version = "=0.36.2", default-features = false, features = ["glow"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+eframe = { version = "=0.36.2", default-features = false, features = ["wgpu"] }
+# Mot de passe dans le trousseau de l'iPhone.
+keyring = { version = "3", features = ["apple-native"] }
+# Liens mailto reçus d'autres apps : un délégué d'application, winit n'en pose pas.
+# Pastille des non-lus : l'autorisation passe par un bloc.
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSNotification", "NSDictionary", "NSObject"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# Fenêtre « Enregistrer sous » native du bureau (portail XDG : celle de KDE sous KDE).
+# Aucun backend mobile.
+rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }
+# Lecture de l'image du presse-papier (coller une image dans le corps).
+# Déjà tiré par eframe ; en dépendance directe pour `get_image`. Pas de mobile.
+arboard = { version = "3.6", features = ["wayland-data-control"] }
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+# Trousseau natif : gestionnaire d'identifiants Windows, trousseau
+# macOS. Sous Linux, Mathis garde secret-tool.
+keyring = { version = "3", features = ["windows-native", "apple-native"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Photos HEIC : décodées par ImageIO, le décodeur du système, en repli
+# de la crate image qui n'en a pas. Rien à livrer à côté du binaire.
+objc2-image-io = { version = "0.3", default-features = false, features = ["std", "CGImageSource", "objc2-core-graphics"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGImage", "CGContext", "CGBitmapContext", "CGColorSpace"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFData", "CFDictionary", "CFNumber", "CFString", "CFCGTypes"] }
+# Pastille des non-lus sur l'icône du Dock.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+# Keystore Android pour les mots de passe.
+jni = "0.21"
+ndk-context = "0.1"
+# Même version que celle d eframe : le type AndroidApp en vient.
+winit = { version = "0.30", default-features = false, features = ["android-native-activity"] }
+
+[build-dependencies]
+embed-resource = "3"

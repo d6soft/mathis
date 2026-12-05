@@ -1,0 +1,4 @@
+// Icône de mathis.exe : l'Explorateur, le menu Démarrer et la barre
+// des tâches la lisent dans le binaire. Générée depuis assets/mathis.png
+// (sips, 16 à 256 px).
+1 ICON "assets/mathis.ico"
